@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PeladaFácil PRO</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: #0f172a;
+    color: white;
+}
+
+header {
+    background: #16a34a;
+    padding: 15px;
+    text-align: center;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+nav {
+    display: flex;
+    background: #1e293b;
+}
+
+nav button {
+    flex: 1;
+    padding: 12px;
+    background: none;
+    color: white;
+    border: none;
+}
+
+.section {
+    display: none;
+    padding: 15px;
+}
+
+.active {
+    display: block;
+}
+
+input, button {
+    padding: 10px;
+    margin: 5px;
+    border-radius: 10px;
+    border: none;
+}
+
+button {
+    background: #22c55e;
+    color: white;
+    font-weight: bold;
+}
+
+.card {
+    background: #1e293b;
+    padding: 12px;
+    margin: 8px 0;
+    border-radius: 12px;
+    transition: 0.3s;
+}
+
+.card:hover {
+    transform: scale(1.03);
+}
+</style>
+</head>
+
+<body>
+
+<header>⚽ PeladaFácil PRO</header>
+
+<nav>
+<button onclick="trocar('jogadores')">Jogadores</button>
+<button onclick="trocar('times')">Times</button>
+<button onclick="trocar('camp')">Campeonato</button>
+<button onclick="trocar('artilheiros')">Artilheiros</button>
+</nav>
+
+<div id="jogadores" class="section active">
+<h2>Jogadores</h2>
+<input id="nome" placeholder="Nome">
+<button onclick="addJogador()">Adicionar</button>
+<div id="lista"></div>
+</div>
+
+<div id="times" class="section">
+<h2>Times</h2>
+<button onclick="sortearTimes()">Sortear</button>
+<div id="timesView"></div>
+</div>
+
+<div id="camp" class="section">
+<h2>Campeonato</h2>
+
+<h3>Registrar jogo</h3>
+<input id="timeA" placeholder="Time A">
+<input id="golsA" type="number" placeholder="Gols">
+<input id="timeB" placeholder="Time B">
+<input id="golsB" type="number" placeholder="Gols">
+<button onclick="registrarJogo()">Registrar</button>
+
+<h3>Tabela</h3>
+<div id="tabela"></div>
+</div>
+
+<div id="artilheiros" class="section">
+<h2>Artilheiros</h2>
+
+<input id="jogadorGol" placeholder="Jogador">
+<button onclick="addGol()">+ Gol</button>
+
+<div id="ranking"></div>
+</div>
+
+<script>
+let jogadores = JSON.parse(localStorage.getItem("jogadores")) || [];
+let tabela = JSON.parse(localStorage.getItem("tabela")) || {};
+let artilheiros = JSON.parse(localStorage.getItem("art")) || {};
+
+function salvar(){
+localStorage.setItem("jogadores", JSON.stringify(jogadores));
+localStorage.setItem("tabela", JSON.stringify(tabela));
+localStorage.setItem("art", JSON.stringify(artilheiros));
+}
+
+function trocar(sec){
+document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+document.getElementById(sec).classList.add("active");
+}
+
+function addJogador(){
+let nome = document.getElementById("nome").value;
+if(!nome) return;
+jogadores.push(nome);
+document.getElementById("nome").value="";
+salvar();
+render();
+}
+
+function sortearTimes(){
+let copia=[...jogadores];
+copia.sort(()=>Math.random()-0.5);
+let meio=Math.floor(copia.length/2);
+
+let A=copia.slice(0,meio);
+let B=copia.slice(meio);
+
+document.getElementById("timesView").innerHTML=
+`<div class="card"><b>Time A</b><br>${A.join("<br>")}</div>
+<div class="card"><b>Time B</b><br>${B.join("<br>")}</div>`;
+}
+
+function registrarJogo(){
+let a=timeA.value;
+let b=timeB.value;
+let ga=parseInt(golsA.value);
+let gb=parseInt(golsB.value);
+
+if(!tabela[a]) tabela[a]={p:0,v:0,e:0,d:0};
+if(!tabela[b]) tabela[b]={p:0,v:0,e:0,d:0};
+
+if(ga>gb){
+tabela[a].v++; tabela[a].p+=3;
+tabela[b].d++;
+}else if(gb>ga){
+tabela[b].v++; tabela[b].p+=3;
+tabela[a].d++;
+}else{
+tabela[a].e++; tabela[b].e++;
+tabela[a].p++; tabela[b].p++;
+}
+
+salvar();
+render();
+}
+
+function addGol(){
+let j=document.getElementById("jogadorGol").value;
+if(!j) return;
+
+if(!artilheiros[j]) artilheiros[j]=0;
+artilheiros[j]++;
+
+document.getElementById("jogadorGol").value="";
+salvar();
+render();
+}
+
+function render(){
+lista.innerHTML=jogadores.map(j=>`<div class="card">${j}</div>`).join("");
+
+let arr=Object.entries(tabela);
+arr.sort((a,b)=>b[1].p-a[1].p);
+
+tabela.innerHTML=arr.map(([n,d],i)=>
+`<div class="card">${i+1}º ${n}<br>P:${d.p} V:${d.v} E:${d.e} D:${d.d}</div>`
+).join("");
+
+let artArr=Object.entries(artilheiros);
+artArr.sort((a,b)=>b[1]-a[1]);
+
+ranking.innerHTML=artArr.map(([n,g],i)=>
+`<div class="card">${i+1}º ${n} - ⚽ ${g}</div>`
+).join("");
+}
+
+render();
+</script>
+
+</body>
+</html>
